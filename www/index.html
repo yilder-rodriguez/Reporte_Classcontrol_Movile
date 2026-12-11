@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reportes ClassControl</title>
+  <link rel="icon" type="image/png" href="assets/classcontrol-icon.png">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="style/styles.css" rel="stylesheet">
+</head>
+<body>
+
+  <!-- Aviso si falta configurar Supabase -->
+  <div id="config-warning" class="alert alert-danger m-3 d-none">
+    <strong>Falta configurar Supabase.</strong> Abre <code>js/config.js</code> y pega tu
+    <em>Project URL</em> y tu <em>anon public key</em> (Supabase &rarr; Project Settings &rarr; API).
+  </div>
+
+  <!-- ===================== INICIO DE SESIÓN ===================== -->
+  <section id="auth-view" class="auth-wrap d-none">
+    <div class="container">
+      <div class="row justify-content-center align-items-center min-vh-100 py-4">
+        <div class="col-lg-6 d-none d-lg-block text-white pe-5">
+          <div class="brand-mark mb-4"><img src="assets/classcontrol-icon.png" alt="Logo de ClassControl"></div>
+          <h1 class="display-5 fw-bold">Reportes ClassControl</h1>
+          <p class="lead opacity-75">Cada fin de semana, cada integrante sube sus evidencias de trabajo y el equipo lleva el control en un solo lugar.</p>
+          <ul class="list-unstyled mt-4 opacity-90">
+            <li class="mb-2"><i class="bi bi-check2-circle me-2"></i>Reportes y evidencias por fin de semana</li>
+            <li class="mb-2"><i class="bi bi-check2-circle me-2"></i>Revisión y aprobación del administrador</li>
+            <li class="mb-2"><i class="bi bi-check2-circle me-2"></i>Quién entregó y quién falta, al instante</li>
+          </ul>
+        </div>
+
+        <div class="col-md-8 col-lg-5">
+          <div class="card shadow-lg border-0 auth-card">
+            <div class="card-body p-4 p-md-5">
+              <div class="text-center d-lg-none mb-3">
+                <div class="brand-mark brand-mark-sm"><img src="assets/classcontrol-icon.png" alt="Logo de ClassControl"></div>
+                <h4 class="mt-2 mb-0 fw-bold">Reportes ClassControl</h4>
+              </div>
+
+              <div id="auth-msg" class="alert d-none" role="alert"></div>
+              <div>
+                  <form id="form-login" novalidate>
+                    <div class="mb-3">
+                      <label class="form-label" for="login-email">Correo</label>
+                      <input id="login-email" type="email" class="form-control form-control-lg" autocomplete="email" required>
+                    </div>
+                    <div class="mb-4">
+                      <label class="form-label" for="login-pass">Contraseña</label>
+                      <input id="login-pass" type="password" class="form-control form-control-lg" autocomplete="current-password" required>
+                    </div>
+                    <button class="btn btn-primary btn-lg w-100" type="submit">Entrar</button>
+                  </form>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== APLICACIÓN ===================== -->
+  <div id="app-view" class="d-none">
+    <nav class="navbar navbar-dark app-navbar">
+      <div class="container">
+        <span class="navbar-brand fw-semibold mb-0">
+          <img class="navbar-logo me-2" src="assets/classcontrol-icon.png" alt="">Reportes ClassControl
+        </span>
+        <div class="d-flex align-items-center gap-3 text-white">
+          <div class="text-end lh-sm d-none d-sm-block">
+            <div id="nav-name" class="fw-semibold"></div>
+            <span id="nav-role" class="badge bg-light text-dark"></span>
+          </div>
+          <button id="btn-logout" class="btn btn-outline-light btn-sm" type="button">
+            <i class="bi bi-box-arrow-right"></i><span class="d-none d-md-inline ms-1">Salir</span>
+          </button>
+        </div>
+      </div>
+    </nav>
+
+    <main class="container py-4">
+      <ul class="nav nav-pills mb-4 gap-2 flex-wrap" id="main-tabs">
+        <li class="nav-item"><button class="nav-link active" data-view="mine" type="button"><i class="bi bi-folder2-open me-1"></i>Mis reportes</button></li>
+        <li class="nav-item"><button class="nav-link" data-view="new" type="button"><i class="bi bi-plus-circle me-1"></i>Nuevo reporte</button></li>
+        <li class="nav-item d-none" id="tab-admin"><button class="nav-link" data-view="admin" type="button"><i class="bi bi-shield-check me-1"></i>Panel del equipo</button></li>
+        <li class="nav-item d-none" id="tab-ai-detector"><button class="nav-link" data-view="ai-detector" type="button"><i class="bi bi-stars me-1"></i>Detector IA</button></li>
+      </ul>
+
+      <!-- ---------- Mis reportes ---------- -->
+      <section data-view-panel="mine">
+        <div id="weekend-banner" class="alert d-none"></div>
+        <div id="deadline-countdown" class="alert alert-info d-none"></div>
+        <div class="card border-0 shadow-sm mb-3"><div class="card-body"><h5 class="mb-1">Fechas límite programadas</h5><p class="small text-muted mb-2">Aquí puedes consultar las fechas del equipo, aunque correspondan a próximas semanas.</p><div id="schedule-list" aria-live="polite"></div></div></div>
+        <div id="extension-box" class="card border-0 shadow-sm mb-3 d-none"><div class="card-body"><h5>Solicitar un día para entregar</h5><p class="text-muted small">Adjunta una foto de evidencia y explica el motivo. Fullstack revisará tu solicitud. La imagen se guardará en FileBeam mediante un enlace público.</p><div class="row g-2"><div class="col-md-4"><input id="extension-photo" type="file" accept="image/*" class="form-control"></div><div class="col-md-6"><textarea id="extension-reason" class="form-control" rows="2" maxlength="3000" placeholder="Explica por qué no alcanzaste a entregar"></textarea></div><div class="col-md-2"><button id="btn-extension" class="btn btn-outline-primary w-100">Solicitar</button></div></div></div></div>
+
+        <div class="card border-0 shadow-sm">
+          <div class="card-body">
+            <div class="row g-2 align-items-end mb-3">
+              <div class="col-sm-4 col-md-3">
+                <label class="form-label small text-muted mb-1" for="mine-weekend">Fin de semana</label>
+                <input id="mine-weekend" type="date" class="form-control">
+              </div>
+              <div class="col-sm-4 col-md-3">
+                <label class="form-label small text-muted mb-1" for="mine-status">Estado</label>
+                <select id="mine-status" class="form-select">
+                  <option value="">Todos</option>
+                  <option value="enviado">Pendiente</option>
+                  <option value="aprobado">Aprobado</option>
+                  <option value="rechazado">Rechazado</option>
+                </select>
+              </div>
+              <div class="col-sm-4 col-md-2">
+                <button id="mine-clear" class="btn btn-outline-secondary w-100" type="button">Limpiar</button>
+              </div>
+              <div class="col-md-4 text-md-end">
+                <button class="btn btn-primary" type="button" data-goto="new"><i class="bi bi-plus-lg me-1"></i>Nuevo reporte</button>
+              </div>
+            </div>
+
+            <div class="table-responsive">
+              <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                  <tr><th>Fin de semana</th><th>Reporte</th><th class="text-center">Evidencias</th><th>Estado</th><th></th></tr>
+                </thead>
+                <tbody id="mine-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ---------- Nuevo reporte ---------- -->
+      <section data-view-panel="new" class="d-none">
+        <div class="row justify-content-center">
+          <div class="col-lg-8">
+            <div class="card border-0 shadow-sm">
+              <div class="card-body p-4">
+                <h4 class="fw-bold mb-1">Nuevo reporte</h4>
+                <p class="text-muted">Describe lo que hiciste y adjunta las evidencias de tu trabajo.</p>
+
+                <form id="form-new" novalidate>
+                  <div id="new-report-lock" class="alert alert-info d-none" role="status" aria-live="polite"></div>
+                  <div class="mb-3">
+                    <label class="form-label" for="new-weekend">Semana programada</label>
+                    <select id="new-weekend" class="form-select" required disabled>
+                      <option value="">Cargando semanas programadas…</option>
+                    </select>
+                    <div class="form-text" id="new-weekend-hint"></div>
+                  </div>
+                  <div class="mb-3">
+                    <label class="form-label" for="new-title">Título</label>
+                    <input id="new-title" type="text" class="form-control" maxlength="120" placeholder="Ej: Revisión de aulas y soporte técnico" required>
+                  </div>
+                  <div class="mb-3">
+                    <label class="form-label" for="new-desc">Descripción de lo realizado</label>
+                    <textarea id="new-desc" class="form-control" rows="8" maxlength="20000" placeholder="Describe con detalle tus actividades, avances, tiempos, novedades y resultados…"></textarea>
+                  </div>
+                  <div class="mb-3">
+                    <label class="form-label" for="new-files">Imágenes de evidencia</label>
+                    <input id="new-files" type="file" class="form-control" multiple
+                           accept="image/*">
+                    <div class="form-text">Solo imágenes. Máximo 10 por reporte y 10 MB cada una. Se guardan en FileBeam y sus enlaces son públicos.</div>
+                    <ul id="new-files-list" class="list-unstyled small mt-2 mb-0"></ul>
+                  </div>
+                  <div class="d-flex gap-2 justify-content-end">
+                    <button type="button" class="btn btn-outline-secondary" data-goto="mine">Cancelar</button>
+                    <button id="btn-save" type="submit" class="btn btn-primary"><i class="bi bi-send me-1"></i>Enviar reporte</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ---------- Detector de IA (solo Full Stack) ---------- -->
+      <section data-view-panel="ai-detector" class="d-none">
+        <div class="row justify-content-center">
+          <div class="col-xl-10">
+            <div class="mb-3">
+              <h3 class="fw-bold mb-1"><i class="bi bi-stars me-2 text-primary"></i>Análisis de contenido</h3>
+              <p class="text-muted mb-0">Analiza un reporte y sus evidencias guardadas en FileBeam, o pega código fuente.</p>
+            </div>
+            <div class="alert alert-warning small" role="note">El resultado es una estimación probabilística del modelo. No demuestra quién creó el contenido ni sustituye una verificación criptográfica.</div>
+            <div class="card border-0 shadow-sm">
+              <div class="card-header bg-white border-0 pt-3">
+                <div class="nav nav-pills gap-2" role="tablist" aria-label="Tipo de análisis">
+                  <button class="nav-link active" id="ai-mode-report" type="button" role="tab" aria-selected="true" data-ai-mode="report"><i class="bi bi-file-earmark-text me-1"></i>Reporte y evidencias</button>
+                  <button class="nav-link" id="ai-mode-code" type="button" role="tab" aria-selected="false" data-ai-mode="code"><i class="bi bi-code-slash me-1"></i>Código fuente</button>
+                </div>
+              </div>
+              <div class="card-body p-4">
+                <div id="ai-report-panel">
+                  <label class="form-label fw-semibold" for="ai-report-select">Selecciona el reporte de un integrante</label>
+                  <select id="ai-report-select" class="form-select mb-3"><option value="">Cargando reportes…</option></select>
+                  <p class="form-text">Se analizarán el título, la descripción y hasta cinco imágenes de evidencia de FileBeam asociadas al reporte.</p>
+                  <p class="form-text">Gemini y Groq usan claves y cuotas separadas. “Comparar ambos” realiza una llamada a cada proveedor.</p>
+                  <div class="d-flex flex-wrap gap-2">
+                    <button id="ai-report-gemini" class="btn btn-primary" type="button"><i class="bi bi-stars me-1"></i>Analizar con Gemini</button>
+                    <button id="ai-report-groq" class="btn btn-outline-dark" type="button"><i class="bi bi-lightning-charge me-1"></i>Analizar con Groq</button>
+                    <button id="ai-report-both" class="btn btn-outline-secondary" type="button">Comparar ambos</button>
+                  </div>
+                </div>
+                <div id="ai-code-panel" class="d-none">
+                  <label class="form-label fw-semibold" for="ai-code-input">Pega el código que quieres revisar</label>
+                  <textarea id="ai-code-input" class="form-control font-monospace" rows="14" maxlength="30000" placeholder="Pega aquí un fragmento de código (máximo 30.000 caracteres)…"></textarea>
+                  <div class="d-flex justify-content-between align-items-center mt-2">
+                    <span class="form-text">No pegues claves, contraseñas ni datos personales.</span>
+                    <div class="d-flex flex-wrap gap-2">
+                      <button id="ai-code-gemini" class="btn btn-primary" type="button"><i class="bi bi-stars me-1"></i>Analizar con Gemini</button>
+                      <button id="ai-code-groq" class="btn btn-outline-dark" type="button"><i class="bi bi-lightning-charge me-1"></i>Analizar con Groq</button>
+                      <button id="ai-code-both" class="btn btn-outline-secondary" type="button">Comparar ambos</button>
+                    </div>
+                  </div>
+                </div>
+                <div id="ai-analysis-result" class="mt-4" aria-live="polite"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ---------- Panel del equipo (admin) ---------- -->
+      <section data-view-panel="admin" class="d-none">
+        <div class="row g-3 mb-3" id="adm-stats"></div>
+        <div id="admin-management" class="d-none">
+        <div class="card border-0 shadow-sm mb-3"><div class="card-body"><h5>Crear cuenta de integrante</h5><p class="small text-muted">Solo administradores y fullstack pueden crear cuentas y administrar equipos. El gerente solo puede consultar y exportar reportes.</p><form id="form-create-user" class="row g-2 align-items-end"><div class="col-md-3"><label for="user-name" class="form-label">Nombre</label><input id="user-name" class="form-control" required></div><div class="col-md-3"><label for="user-email" class="form-label">Correo</label><input id="user-email" type="email" class="form-control" required></div><div class="col-md-2"><label for="user-password" class="form-label">Contraseña inicial</label><input id="user-password" type="password" class="form-control" minlength="8" required></div><div class="col-md-2"><label for="user-role" class="form-label">Rol</label><select id="user-role" class="form-select"><option value="backend">Backend</option><option value="frontend">Frontend</option><option value="documentor">Documentador</option><option value="gerente">Gerente de reportes</option></select></div><div class="col-md-2"><button id="btn-create-user" class="btn btn-primary w-100" type="submit">Crear usuario</button></div></form></div></div>
+        <div class="card border-0 shadow-sm mb-3"><div class="card-body"><h5>Equipos de trabajo</h5><form id="form-create-team" class="row g-2 align-items-end"><div class="col-md-8"><label for="team-name" class="form-label">Nombre del equipo</label><input id="team-name" class="form-control" maxlength="80" placeholder="Ej. Plataforma ClassControl" required></div><div class="col-md-4"><button class="btn btn-outline-primary w-100" type="submit">Crear equipo</button></div></form><div id="adm-team-list" class="mt-3"></div></div></div>
+        <div class="card border-0 shadow-sm mb-3"><div class="card-body"><h5>Personas y cuentas</h5><p class="small text-muted">Puedes cambiar el rol y asignar un equipo. Cada reporte conserva el rol y equipo al momento de entregarlo.</p><div class="table-responsive"><table class="table align-middle"><thead class="table-light"><tr><th>Nombre</th><th>Correo</th><th>Rol actual</th><th>Equipo actual</th><th>Estado</th><th></th></tr></thead><tbody id="adm-users"></tbody></table></div></div></div>
+        <div class="card border-0 shadow-sm mb-3"><div class="card-body"><h5>Fecha límite semanal</h5><div class="row g-2 align-items-end"><div class="col-md-4"><label class="form-label" for="schedule-weekend">Semana (sábado)</label><input id="schedule-weekend" type="date" class="form-control"></div><div class="col-md-4"><label class="form-label" for="schedule-due">Fecha y hora límite</label><input id="schedule-due" type="datetime-local" class="form-control"></div><div class="col-md-3"><button id="btn-schedule" class="btn btn-primary">Guardar fecha límite</button></div><div class="col-md-1"><button id="btn-notify-missing" class="btn btn-outline-warning" title="Enviar correo a quienes faltan">Avisar</button></div></div><div id="adm-extensions" class="mt-3"></div></div></div>
+        </div>
+
+        <div class="row g-3">
+          <div class="col-lg-9">
+            <div class="card border-0 shadow-sm">
+              <div class="card-body">
+                <div class="row g-2 align-items-end mb-3">
+                  <div class="col-sm-6 col-md-3">
+                    <label class="form-label small text-muted mb-1" for="adm-weekend">Fin de semana</label>
+                    <div class="input-group">
+                      <input id="adm-weekend" type="date" class="form-control">
+                      <button id="adm-all-weekends" class="btn btn-outline-secondary" type="button" title="Ver todos los fines de semana"><i class="bi bi-x-lg"></i></button>
+                    </div>
+                  </div>
+                  <div class="col-sm-6 col-md-3">
+                    <label class="form-label small text-muted mb-1" for="adm-member">Integrante</label>
+                    <select id="adm-member" class="form-select"><option value="">Todos</option></select>
+                  </div>
+                  <div class="col-sm-6 col-md-2">
+                    <label class="form-label small text-muted mb-1" for="adm-status">Estado</label>
+                    <select id="adm-status" class="form-select">
+                      <option value="">Todos</option>
+                      <option value="enviado">Pendiente</option>
+                      <option value="aprobado">Aprobado</option>
+                      <option value="rechazado">Rechazado</option>
+                    </select>
+                  </div>
+                  <div class="col-sm-6 col-md-4">
+                    <label class="form-label small text-muted mb-1" for="adm-search">Buscar</label>
+                    <input id="adm-search" type="search" class="form-control" placeholder="Título o descripción">
+                  </div>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                  <span class="small text-muted" id="adm-count"></span>
+                  <div class="d-flex gap-2"><select id="adm-export-period" class="form-select form-select-sm" aria-label="Periodo de exportación"><option value="week">Semana elegida</option><option value="month">Mes elegido</option><option value="all">Todo</option></select><div class="btn-group btn-group-sm"><button id="adm-export" class="btn btn-outline-success" type="button">Excel (.xlsx)</button><button id="adm-word" class="btn btn-outline-primary" type="button">Word</button><button id="adm-ppt" class="btn btn-outline-danger" type="button">PowerPoint</button></div></div>
+                </div>
+
+                <div class="table-responsive">
+                  <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                      <tr><th>Fin de semana</th><th>Integrante</th><th>Reporte</th><th class="text-center">Evid.</th><th>Estado</th><th></th></tr>
+                    </thead>
+                    <tbody id="adm-body"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-lg-3">
+            <div class="card border-0 shadow-sm">
+              <div class="card-body">
+                <h6 class="fw-bold"><i class="bi bi-person-exclamation me-1"></i>Sin entrega</h6>
+                <div id="adm-missing" class="small"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ===================== MODAL DETALLE ===================== -->
+  <div class="modal fade" id="modal-report" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+      <div class="modal-content" id="modal-report-content"></div>
+    </div>
+  </div>
+
+  <div class="toast-container position-fixed bottom-0 end-0 p-3" id="toasts"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/gh/gitbrent/pptxgenjs/dist/pptxgen.bundle.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/report-export.js?v=20261210-1"></script>
+  <script src="js/app.js?v=20261210-2"></script>
+  <script src="js/config.js"></script>
+</body>
+</html>
