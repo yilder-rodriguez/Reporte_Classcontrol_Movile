@@ -6,34 +6,24 @@ El repositorio web publica la página [yilder-rodriguez.github.io/Reporte_Classc
 
 ## Mantener la app móvil al día
 
-Con ambos repositorios clonados como carpetas hermanas:
+1. Edita el sistema web y sube los cambios a la rama `main` del repositorio. GitHub Pages publicará la web cuando reciba el push.
+2. Para obtener ese código y compilar el APK actualizado, desde este proyecto móvil ejecuta:
 
-```text
-~/Reporte_Classcontrol/
-~/Reporte_Classcontrol_Movile/
-```
+   ```bash
+   npm run android:apk
+   ```
 
-### Cada vez que cambies el sistema web
+   El comando descarga la última versión confirmada de `main` desde GitHub, la copia a `www/`, sincroniza Capacitor y compila el APK. Necesita conexión a internet y Git.
 
-1. Edita y prueba el sistema en `~/Reporte_Classcontrol`, como haces normalmente.
-2. Cuando los cambios estén listos, súbelos al repositorio web. El flujo de GitHub Pages publicará el sitio al recibir cambios en `main`.
-3. Desde este proyecto móvil ejecuta:
+Para sincronizar sin compilar, ejecuta `npm run cap:sync`.
 
-```bash
-npm run cap:sync
-```
-
-Ese único comando vuelve a copiar los archivos actuales del clon web a `www/` y ejecuta `cap sync` para actualizar los proyectos nativos que ya hayas creado. Por defecto busca `../Reporte_Classcontrol` junto al proyecto móvil.
-
-Si el clon web está en otra ruta, indícala al sincronizar:
+Para probar cambios de un clon local que todavía no has subido a GitHub:
 
 ```bash
 CLASSCONTROL_WEB_SOURCE=/ruta/a/Reporte_Classcontrol npm run cap:sync
 ```
 
-El script actualiza `www/` con `index.html`, `assets/`, `js/` y `style/`, y luego copia esos archivos a las plataformas nativas.
-
-`www/` contiene una copia para empaquetar. No edites ahí a mano: los siguientes `npm run cap:sync` la reemplazan con lo que haya en el repositorio web.
+El script copia `index.html`, `assets/`, `js/` y `style/`. Puedes cambiar el repositorio o la rama mediante `CLASSCONTROL_WEB_REPO` y `CLASSCONTROL_WEB_BRANCH`. `www/` es una copia empaquetada; no edites ahí a mano porque la siguiente sincronización la reemplaza.
 
 ## Preparar Android
 
@@ -125,4 +115,4 @@ npm run setup:ios
 
 La app conserva la configuración pública actual de Supabase en `www/js/config.js`, como en el sitio web original. Las políticas RLS y las Edge Functions de Supabase siguen siendo necesarias. Bootstrap, Supabase JS, ExcelJS y PptxGenJS se cargan desde CDN, así que el inicio de sesión, las consultas y esas bibliotecas necesitan conexión a internet.
 
-Los datos y cambios hechos directamente en Supabase se reflejan cuando la app consulta el servidor. En cambio, un cambio de código HTML/CSS/JavaScript necesita una nueva compilación (`npm run android:apk` en Android) para distribuir una versión actualizada a los dispositivos. Ese comando ya ejecuta `cap sync`.
+Los datos y cambios hechos directamente en Supabase se reflejan cuando la app consulta el servidor. El comando de sincronización descarga la última versión de `main`, pero una app ya instalada no se actualiza sola: los cambios de HTML/CSS/JavaScript requieren generar e instalar un APK nuevo (`npm run android:apk`).
