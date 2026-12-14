@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2732" height="2732" viewBox="0 0 2732 2732">
+  <defs>
+    <linearGradient id="blue" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3478E5"/>
+      <stop offset="1" stop-color="#1452B8"/>
+    </linearGradient>
+  </defs>
+  <rect width="2732" height="2732" fill="url(#blue)"/>
+  <rect x="1050" y="760" width="632" height="820" rx="100" fill="#FFFFFF"/>
+  <rect x="1195" y="900" width="342" height="45" rx="22" fill="#3478E5"/>
+  <rect x="1195" y="1010" width="342" height="45" rx="22" fill="#3478E5"/>
+  <path d="M1195 1260l135 135 245-260" fill="none" stroke="#18A66A" stroke-width="76" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="1366" y="1775" fill="#FFFFFF" font-family="Arial, sans-serif" font-size="82" font-weight="700" text-anchor="middle">Reportes ClassControl</text>
+  <text x="1366" y="1865" fill="#DCE9FF" font-family="Arial, sans-serif" font-size="42" text-anchor="middle">Tu equipo, al día</text>
+</svg>

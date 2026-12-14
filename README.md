@@ -23,7 +23,7 @@ Para probar cambios de un clon local que todavía no has subido a GitHub:
 CLASSCONTROL_WEB_SOURCE=/ruta/a/Reporte_Classcontrol npm run cap:sync
 ```
 
-El script copia `index.html`, `assets/`, `js/` y `style/`. Puedes cambiar el repositorio o la rama mediante `CLASSCONTROL_WEB_REPO` y `CLASSCONTROL_WEB_BRANCH`. `www/` es una copia empaquetada; no edites ahí a mano porque la siguiente sincronización la reemplaza.
+El script copia `index.html`, `assets/`, `js/` y `style/`, y luego añade la integración móvil de acceso biométrico. Puedes cambiar el repositorio o la rama mediante `CLASSCONTROL_WEB_REPO` y `CLASSCONTROL_WEB_BRANCH`. `www/` es una copia empaquetada; no edites ahí a mano porque la siguiente sincronización la reemplaza.
 
 ## Preparar Android
 
@@ -55,6 +55,8 @@ npm run android:apk
 ```
 
 El archivo queda en `android/app/build/outputs/apk/debug/app-debug.apk`. Para ejecutar en un emulador o dispositivo, o para generar el AAB firmado que se publica en Google Play, abre Android Studio con `npm run android` y configura allí el dispositivo y la firma.
+
+El acceso con huella es opcional: en el inicio de sesión marca **Guardar acceso seguro y habilitar huella en este dispositivo** y entra con correo y contraseña. El teléfono pedirá confirmar la protección biométrica; después aparecerá **Entrar con huella**. Las credenciales se guardan en el almacén seguro nativo (Android Keystore / iOS Keychain), no en `localStorage`. La función requiere una huella o biometría configurada en el teléfono. Puedes quitarla desde **Quitar acceso guardado**. En web, este control no aparece.
 
 ### Instalar Android Studio y el SDK en Linux
 
@@ -102,14 +104,18 @@ El APK de depuración sirve para instalar y probar. Para compartirlo ampliamente
 
 ## Preparar iOS
 
-La preparación del proyecto iOS requiere macOS, Xcode y CocoaPods. En un Mac, la primera vez:
+El proyecto nativo ya está creado en `ios/` y el plugin de huella/Face ID quedó conectado. Incluye el ícono y la pantalla de inicio de ClassControl, y el texto de permiso que iOS muestra la primera vez que se usa Face ID. En un Mac, instala Node.js 24 o superior y Xcode 27; luego, desde este proyecto:
 
 ```bash
 npm install
-npm run setup:ios
+npm run ios
 ```
 
-`setup:ios` se ejecuta una sola vez en el Mac: crea el proyecto iOS y sincroniza la web. Después de cada cambio web, ejecuta `npm run ios` para sincronizar y abrir Xcode. Xcode se usa para ejecutar, firmar y archivar la app para distribución. Este proyecto está en Linux, así que la compilación y firma de iOS deben hacerse desde un Mac.
+`npm run ios` sincroniza los archivos web y abre `ios/App/App.xcodeproj` en Xcode. Selecciona un simulador o iPhone, el equipo de firma y pulsa **Run**. Face ID se muestra en dispositivos que lo soportan; Touch ID y la huella se nombran según el tipo biométrico disponible. El botón biométrico aparece después de iniciar sesión y elegir guardar el acceso en ese dispositivo. Para distribuir la app se configura la firma y el archivo de publicación desde Xcode. La carpeta iOS puede prepararse aquí en Linux, pero compilarla, instalarla en un iPhone y firmarla requiere macOS y Xcode.
+
+### Compilar iOS sin tener una Mac
+
+Este repositorio incluye el flujo `.github/workflows/ios-cloud-build.yml`, que usa un Mac con Xcode 27 de GitHub Actions y guarda una compilación para el **simulador de iPhone** como artefacto. Después de subir estos cambios a `main` del repositorio móvil, abre **Actions → Compilar iOS en la nube → Run workflow**. Cuando termine, descarga el artefacto de esa ejecución. Esta compilación permite verificar y probar el proyecto en un simulador compatible; no se puede instalar en iPhones físicos. Para compartir la app con otras personas por TestFlight o como IPA instalable se necesita firma y distribución con una cuenta Apple Developer y App Store Connect.
 
 ## Datos y conexión
 

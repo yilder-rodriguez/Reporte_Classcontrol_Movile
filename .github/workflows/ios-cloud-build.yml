@@ -1,0 +1,60 @@
+name: Compilar iOS en la nube
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'ios/**'
+      - 'mobile/**'
+      - 'scripts/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'capacitor.config.json'
+      - '.github/workflows/ios-cloud-build.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  ios-simulator:
+    name: Compilar para simulador iOS
+    runs-on: xcode-27
+    steps:
+      - name: Descargar el proyecto
+        uses: actions/checkout@v4
+
+      - name: Preparar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Sincronizar la aplicación web y Capacitor
+        run: npm run cap:sync
+
+      - name: Compilar aplicación para el simulador
+        run: >-
+          xcodebuild
+          -project ios/App/App.xcodeproj
+          -scheme App
+          -configuration Debug
+          -sdk iphonesimulator
+          -destination 'generic/platform=iOS Simulator'
+          -derivedDataPath build/ios
+          CODE_SIGNING_ALLOWED=NO
+          build
+
+      - name: Empaquetar aplicación de simulador
+        run: ditto -c -k --sequesterRsrc --keepParent build/ios/Build/Products/Debug-iphonesimulator/App.app Reportes-ClassControl-iOS-Simulator.zip
+
+      - name: Guardar compilación
+        uses: actions/upload-artifact@v4
+        with:
+          name: Reportes-ClassControl-iOS-Simulator
+          path: Reportes-ClassControl-iOS-Simulator.zip
+          if-no-files-found: error
+          retention-days: 14
